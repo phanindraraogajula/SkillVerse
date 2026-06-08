@@ -1,1 +1,7 @@
 node_modules
+backend/.env
+.env
+src/.env
+backend/.env
+src/.env
+*.backup
