@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { ArrowLeft, MapPin, Clock, DollarSign, Star, CheckCircle, Briefcase, Calendar, Users, Heart, MessageCircle, Share2, Play, UserPlus, UserCheck } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, MapPin, Clock, DollarSign, Star, CheckCircle, Briefcase, Calendar, Users, Heart, MessageCircle, Share2, Play, UserPlus, UserCheck, Loader2 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import { ReviewModal } from './ReviewModal';
+import { reviewsAPI } from '../../services/api';
 
 interface WorkerProfileViewProps {
   worker: {

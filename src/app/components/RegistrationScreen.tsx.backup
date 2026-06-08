@@ -1,0 +1,229 @@
+import { useState } from 'react';
+import { ArrowLeft, Eye, EyeOff, Loader2, User, Briefcase } from 'lucide-react';
+import { ImageWithFallback } from './figma/ImageWithFallback';
+import { useAuth } from '../../context/AuthContext';
+import logoImage from '../../imports/Screenshot_2026-05-31_at_1.32.18_AM.png';
+
+interface RegistrationScreenProps {
+  onRegister: () => void;
+  onBackToLogin: () => void;
+}
+
+export function RegistrationScreen({ onRegister, onBackToLogin }: RegistrationScreenProps) {
+  const { register } = useAuth();
+  const [step, setStep] = useState<'type' | 'form'>('type');
+  const [selectedType, setSelectedType] = useState<'worker' | 'customer' | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [formData, setFormData] = useState({
+    fullName: '',
+    phone: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const validate = () => {
+    const e: Record<string, string> = {};
+    if (!formData.fullName.trim()) e.fullName = 'Name is required';
+    if (!formData.phone.trim()) e.phone = 'Phone is required';
+    if (!formData.email.trim()) e.email = 'Email is required';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) e.email = 'Invalid email';
+    if (!formData.password) e.password = 'Password is required';
+    else if (formData.password.length < 6) e.password = 'Minimum 6 characters';
+    if (formData.password !== formData.confirmPassword) e.confirmPassword = 'Passwords do not match';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate() || !selectedType) return;
+    setError('');
+    setLoading(true);
+    try {
+      await register({
+        name: formData.fullName,
+        phone: formData.phone,
+        email: formData.email,
+        password: formData.password,
+        userType: selectedType,
+      });
+      onRegister();
+    } catch (err: any) {
+      setError(err.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (step === 'type') {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="bg-white px-6 py-4 flex items-center gap-4 border-b shadow-sm">
+          <button onClick={onBackToLogin} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100">
+            <ArrowLeft className="w-6 h-6 text-gray-600" />
+          </button>
+          <h2 className="text-xl font-semibold text-gray-900">Create Account</h2>
+        </div>
+
+        <div className="p-6 max-w-md mx-auto">
+          <div className="flex justify-center mb-8 mt-4">
+            <div className="w-20 h-20 bg-gradient-to-br from-blue-100 to-purple-100 rounded-2xl p-3 shadow-lg">
+              <ImageWithFallback src={logoImage} alt="Skillverse" className="w-full h-full object-contain" />
+            </div>
+          </div>
+
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-gray-900">Join SkillVerse</h1>
+            <p className="text-gray-500 mt-2">How do you want to use SkillVerse?</p>
+          </div>
+
+          <div className="space-y-4">
+            <button
+              onClick={() => { setSelectedType('worker'); setStep('form'); }}
+              className="w-full p-6 border-2 border-gray-200 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition-all text-left group"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center group-hover:bg-blue-200 transition-colors">
+                  <Briefcase className="w-7 h-7 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">I'm a Worker</h3>
+                  <p className="text-gray-500 text-sm mt-0.5">Find jobs and showcase your skills</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Find local jobs', 'Build your profile', 'Get hired fast'].map(t => (
+                  <span key={t} className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">{t}</span>
+                ))}
+              </div>
+            </button>
+
+            <button
+              onClick={() => { setSelectedType('customer'); setStep('form'); }}
+              className="w-full p-6 border-2 border-gray-200 rounded-2xl hover:border-purple-500 hover:bg-purple-50 transition-all text-left group"
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center group-hover:bg-purple-200 transition-colors">
+                  <User className="w-7 h-7 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">I'm a Customer</h3>
+                  <p className="text-gray-500 text-sm mt-0.5">Hire skilled workers for your needs</p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Post jobs', 'Find workers', 'Get things done'].map(t => (
+                  <span key={t} className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">{t}</span>
+                ))}
+              </div>
+            </button>
+          </div>
+
+          <div className="mt-6 text-center">
+            <span className="text-gray-600">Already have an account? </span>
+            <button onClick={onBackToLogin} className="text-blue-600 hover:text-blue-700 font-semibold">Login</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white px-6 py-4 flex items-center gap-4 border-b shadow-sm">
+        <button onClick={() => setStep('type')} className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100">
+          <ArrowLeft className="w-6 h-6 text-gray-600" />
+        </button>
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900">Your Details</h2>
+          <p className="text-xs text-gray-500 capitalize">Signing up as a {selectedType}</p>
+        </div>
+      </div>
+
+      <div className="p-6 max-w-md mx-auto">
+        {error && (
+          <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {[
+            { label: 'Full Name', key: 'fullName', type: 'text', placeholder: 'John Doe' },
+            { label: 'Phone Number', key: 'phone', type: 'tel', placeholder: '+1 (555) 000-0000' },
+            { label: 'Email', key: 'email', type: 'email', placeholder: 'email@example.com' },
+          ].map(({ label, key, type, placeholder }) => (
+            <div key={key}>
+              <label className="block text-gray-700 font-medium mb-2">
+                {label} <span className="text-red-500">*</span>
+              </label>
+              <input
+                type={type}
+                value={formData[key as keyof typeof formData]}
+                onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                className={`w-full px-4 py-3 rounded-xl border ${errors[key] ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                placeholder={placeholder}
+              />
+              {errors[key] && <p className="text-red-500 text-sm mt-1">{errors[key]}</p>}
+            </div>
+          ))}
+
+          <div>
+            <label className="block text-gray-700 font-medium mb-2">
+              Password <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className={`w-full px-4 py-3 rounded-xl border ${errors.password ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-blue-500 pr-12`}
+                placeholder="Min 6 characters"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </div>
+            {errors.password && <p className="text-red-500 text-sm mt-1">{errors.password}</p>}
+          </div>
+
+          <div>
+            <label className="block text-gray-700 font-medium mb-2">
+              Confirm Password <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="password"
+              value={formData.confirmPassword}
+              onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+              className={`w-full px-4 py-3 rounded-xl border ${errors.confirmPassword ? 'border-red-500' : 'border-gray-300'} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+              placeholder="Re-enter password"
+            />
+            {errors.confirmPassword && <p className="text-red-500 text-sm mt-1">{errors.confirmPassword}</p>}
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-4 px-6 rounded-xl hover:bg-blue-700 transition-colors font-semibold disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
+          >
+            {loading ? (
+              <><Loader2 className="w-5 h-5 animate-spin" /> Creating account...</>
+            ) : 'Create Account'}
+          </button>
+        </form>
+
+        <p className="text-xs text-gray-400 text-center mt-4">
+          By creating an account, you agree to our Terms of Service and Privacy Policy
+        </p>
+      </div>
+    </div>
+  );
+}

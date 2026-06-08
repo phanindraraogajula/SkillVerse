@@ -1,209 +1,262 @@
-import { useState } from 'react';
-import {
-  LayoutDashboard,
-  UserCheck,
-  Briefcase,
-  FileText,
-  BarChart3,
-  Layers,
-  Check,
-  X,
-  MessageSquare,
-} from 'lucide-react';
-import { ImageWithFallback } from './figma/ImageWithFallback';
-import logoImage from '../../imports/Screenshot_2026-05-31_at_1.32.18_AM.png';
+import { useState, useEffect } from 'react';
+import { LayoutDashboard, Users, Briefcase, Video, Star, Loader2, RefreshCw } from 'lucide-react';
+import { jobsAPI, usersAPI, videosAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
-interface PendingVerification {
-  id: string;
-  name: string;
-  type: 'worker' | 'customer';
-  photo: string;
-  email: string;
-  phone: string;
-  submittedAt: string;
-}
+export function AdminDashboard() {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'jobs' | 'videos'>('overview');
+  const [stats, setStats] = useState({ users: 0, jobs: 0, videos: 0, reviews: 0 });
+  const [users, setUsers] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [videos, setVideos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-interface AdminDashboardProps {
-  onOpenMessages?: () => void;
-}
+  const fetchAll = async () => {
+    setLoading(true);
+    try {
+      const [usersRes, jobsRes, videosRes] = await Promise.all([
+        usersAPI.getWorkers(),
+        jobsAPI.getAll(),
+        videosAPI.getAll(),
+      ]);
+      const u = usersRes.data || [];
+      const j = jobsRes.data || [];
+      const v = videosRes.data || [];
+      setUsers(u);
+      setJobs(j);
+      setVideos(v);
+      setStats({ users: u.length, jobs: j.length, videos: v.length, reviews: 0 });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-export function AdminDashboard({ onOpenMessages }: AdminDashboardProps = {}) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'verify' | 'workers' | 'jobs' | 'reports' | 'categories'>('verify');
+  useEffect(() => { fetchAll(); }, []);
 
-  const pendingVerifications: PendingVerification[] = [
-    {
-      id: '1',
-      name: 'Michael Johnson',
-      type: 'worker',
-      photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400',
-      email: 'michael.j@email.com',
-      phone: '+1 (555) 123-4567',
-      submittedAt: '2 hours ago',
-    },
-    {
-      id: '2',
-      name: 'Sarah Williams',
-      type: 'worker',
-      photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400',
-      email: 'sarah.w@email.com',
-      phone: '+1 (555) 234-5678',
-      submittedAt: '5 hours ago',
-    },
-    {
-      id: '3',
-      name: 'David Chen',
-      type: 'customer',
-      photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400',
-      email: 'david.c@email.com',
-      phone: '+1 (555) 345-6789',
-      submittedAt: '1 day ago',
-    },
-  ];
+  function timeAgo(date: string) {
+    const diff = Date.now() - new Date(date).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    return `${Math.floor(hrs / 24)}d ago`;
+  }
 
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'verify', label: 'Verify Users', icon: UserCheck },
-    { id: 'workers', label: 'All Workers', icon: Briefcase },
-    { id: 'jobs', label: 'All Jobs', icon: FileText },
-    { id: 'reports', label: 'Reports', icon: BarChart3 },
-    { id: 'categories', label: 'Categories', icon: Layers },
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'users', label: 'Users', icon: Users },
+    { id: 'jobs', label: 'Jobs', icon: Briefcase },
+    { id: 'videos', label: 'Videos', icon: Video },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <div className="w-64 bg-white border-r min-h-screen p-6">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 rounded-xl p-1.5 shadow-md">
-            <ImageWithFallback
-              src={logoImage}
-              alt="Skillverse"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
-            <h1 className="text-2xl text-gray-900">Skillverse</h1>
-            <p className="text-sm text-gray-500">Admin Panel</p>
-          </div>
-        </div>
-
-        <nav className="space-y-2">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as any)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                  activeTab === item.id
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-          
-          {onOpenMessages && (
-            <button
-              onClick={onOpenMessages}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors mt-4 border-t pt-4"
-            >
-              <MessageSquare className="w-5 h-5" />
-              <span>Messages</span>
-            </button>
-          )}
-        </nav>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-6 text-white">
+        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+        <p className="text-blue-100 text-sm mt-1">SkillVerse Platform Management</p>
       </div>
 
-      {/* Main Panel */}
-      <div className="flex-1 p-8">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl text-gray-900 mb-8">
-            {menuItems.find((item) => item.id === activeTab)?.label}
-          </h2>
-
-          {activeTab === 'verify' && (
-            <div className="bg-white rounded-2xl border">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left px-6 py-4 text-gray-700">User</th>
-                      <th className="text-left px-6 py-4 text-gray-700">Type</th>
-                      <th className="text-left px-6 py-4 text-gray-700">Contact</th>
-                      <th className="text-left px-6 py-4 text-gray-700">Submitted</th>
-                      <th className="text-left px-6 py-4 text-gray-700">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pendingVerifications.map((user) => (
-                      <tr key={user.id} className="border-b last:border-b-0">
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <ImageWithFallback
-                              src={user.photo}
-                              alt={user.name}
-                              className="w-10 h-10 rounded-full object-cover"
-                            />
-                            <span className="text-gray-900">{user.name}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={`inline-block px-3 py-1 rounded-full text-sm ${
-                              user.type === 'worker'
-                                ? 'bg-blue-100 text-blue-700'
-                                : 'bg-green-100 text-green-700'
-                            }`}
-                          >
-                            {user.type}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="text-sm">
-                            <div className="text-gray-900">{user.email}</div>
-                            <div className="text-gray-500">{user.phone}</div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 text-gray-600">{user.submittedAt}</td>
-                        <td className="px-6 py-4">
-                          <div className="flex gap-2">
-                            <button className="p-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">
-                              <Check className="w-5 h-5" />
-                            </button>
-                            <button className="p-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
-                              <X className="w-5 h-5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'dashboard' && (
-            <div className="grid grid-cols-3 gap-6">
-              <div className="bg-white rounded-2xl p-6">
-                <div className="text-gray-600 mb-2">Total Users</div>
-                <div className="text-3xl text-gray-900">1,234</div>
-              </div>
-              <div className="bg-white rounded-2xl p-6">
-                <div className="text-gray-600 mb-2">Active Jobs</div>
-                <div className="text-3xl text-gray-900">89</div>
-              </div>
-              <div className="bg-white rounded-2xl p-6">
-                <div className="text-gray-600 mb-2">Pending Verifications</div>
-                <div className="text-3xl text-gray-900">{pendingVerifications.length}</div>
-              </div>
-            </div>
-          )}
+      {/* Tabs */}
+      <div className="bg-white border-b sticky top-0 z-10">
+        <div className="flex overflow-x-auto">
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id as any)}
+              className={`flex items-center gap-2 px-5 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                activeTab === id
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
         </div>
+      </div>
+
+      <div className="p-4">
+        {loading && (
+          <div className="flex justify-center py-16">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+          </div>
+        )}
+
+        {/* Overview */}
+        {!loading && activeTab === 'overview' && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { label: 'Total Users', value: stats.users, icon: Users, color: 'bg-blue-500' },
+                { label: 'Total Jobs', value: stats.jobs, icon: Briefcase, color: 'bg-purple-500' },
+                { label: 'Total Videos', value: stats.videos, icon: Video, color: 'bg-green-500' },
+                { label: 'Reviews', value: stats.reviews, icon: Star, color: 'bg-amber-500' },
+              ].map(({ label, value, icon: Icon, color }) => (
+                <div key={label} className="bg-white rounded-2xl p-5 shadow-sm">
+                  <div className={`w-10 h-10 ${color} rounded-xl flex items-center justify-center mb-3`}>
+                    <Icon className="w-5 h-5 text-white" />
+                  </div>
+                  <p className="text-3xl font-bold text-gray-900">{value}</p>
+                  <p className="text-gray-500 text-sm mt-1">{label}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 shadow-sm">
+              <h3 className="font-bold text-gray-900 mb-4">Recent Jobs</h3>
+              {jobs.slice(0, 5).map(job => (
+                <div key={job._id} className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-0">
+                  <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Briefcase className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-gray-900 text-sm truncate">{job.title}</p>
+                    <p className="text-xs text-gray-500">{timeAgo(job.createdAt)}</p>
+                  </div>
+                  <span className="text-green-600 font-semibold text-sm">${job.payAmount}</span>
+                </div>
+              ))}
+              {jobs.length === 0 && (
+                <p className="text-gray-400 text-sm text-center py-4">No jobs yet</p>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl p-5 shadow-sm">
+              <h3 className="font-bold text-gray-900 mb-4">Recent Users</h3>
+              {users.slice(0, 5).map(u => (
+                <div key={u._id} className="flex items-center gap-3 py-3 border-b border-gray-100 last:border-0">
+                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                    {u.name?.[0]?.toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-gray-900 text-sm truncate">{u.name}</p>
+                    <p className="text-xs text-gray-500 truncate">{u.email || u.phone}</p>
+                  </div>
+                  <p className="text-xs text-gray-400">{timeAgo(u.createdAt)}</p>
+                </div>
+              ))}
+              {users.length === 0 && (
+                <p className="text-gray-400 text-sm text-center py-4">No users yet</p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Users Tab */}
+        {!loading && activeTab === 'users' && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-gray-900">All Users ({users.length})</h2>
+              <button onClick={fetchAll} className="text-blue-600"><RefreshCw className="w-4 h-4" /></button>
+            </div>
+            {users.length === 0 && (
+              <div className="text-center py-12 bg-white rounded-2xl">
+                <Users className="w-12 h-12 text-gray-200 mx-auto mb-2" />
+                <p className="text-gray-500">No users yet</p>
+              </div>
+            )}
+            {users.map(u => (
+              <div key={u._id} className="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold flex-shrink-0">
+                  {u.name?.[0]?.toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 truncate">{u.name}</p>
+                  <p className="text-xs text-gray-500 truncate">{u.email || u.phone}</p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {u.skills?.slice(0, 2).map((s: string) => (
+                      <span key={s} className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">{s}</span>
+                    ))}
+                    {u.availability && (
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${
+                        u.availability === 'Available'
+                          ? 'bg-green-100 text-green-600'
+                          : 'bg-gray-100 text-gray-500'
+                      }`}>{u.availability}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right">
+                  {u.rating > 0 && (
+                    <div className="flex items-center gap-1 text-amber-500 text-sm justify-end">
+                      <Star className="w-3 h-3 fill-current" /> {u.rating}
+                    </div>
+                  )}
+                  <p className="text-xs text-gray-400 mt-1">{timeAgo(u.createdAt)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Jobs Tab */}
+        {!loading && activeTab === 'jobs' && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-gray-900">All Jobs ({jobs.length})</h2>
+              <button onClick={fetchAll} className="text-blue-600"><RefreshCw className="w-4 h-4" /></button>
+            </div>
+            {jobs.length === 0 && (
+              <div className="text-center py-12 bg-white rounded-2xl">
+                <Briefcase className="w-12 h-12 text-gray-200 mx-auto mb-2" />
+                <p className="text-gray-500">No jobs yet</p>
+              </div>
+            )}
+            {jobs.map(job => (
+              <div key={job._id} className="bg-white rounded-2xl p-4 shadow-sm">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-gray-900">{job.title}</h3>
+                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{job.description}</p>
+                  </div>
+                  <span className="text-green-600 font-bold ml-3">${job.payAmount}</span>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-gray-500 flex-wrap">
+                  <span className="bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">{job.requiredSkill}</span>
+                  <span>{job.location?.city || 'Remote'}</span>
+                  <span>{timeAgo(job.createdAt)}</span>
+                  <span>{job.totalApplicants || 0} applicants</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Videos Tab */}
+        {!loading && activeTab === 'videos' && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-gray-900">All Videos ({videos.length})</h2>
+              <button onClick={fetchAll} className="text-blue-600"><RefreshCw className="w-4 h-4" /></button>
+            </div>
+            {videos.length === 0 && (
+              <div className="text-center py-12 bg-white rounded-2xl">
+                <Video className="w-12 h-12 text-gray-200 mx-auto mb-2" />
+                <p className="text-gray-500">No videos yet</p>
+              </div>
+            )}
+            {videos.map(video => (
+              <div key={video._id} className="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                <div className="w-16 h-12 bg-gray-900 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Video className="w-5 h-5 text-white/50" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 text-sm truncate">{video.title}</p>
+                  <p className="text-xs text-gray-500">{video.user?.name} • {timeAgo(video.createdAt)}</p>
+                  <div className="flex items-center gap-2 mt-1 text-xs text-gray-400">
+                    <span>❤️ {video.likes || 0}</span>
+                    <span>💬 {video.comments || 0}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -145,6 +145,7 @@ router.put('/:id', protect, async (req: any, res: Response): Promise<void> => {
   }
 });
 
+
 // @route   DELETE /api/jobs/:id
 // @desc    Delete job
 // @access  Private
@@ -181,6 +182,21 @@ router.delete('/:id', protect, async (req: any, res: Response): Promise<void> =>
       message: 'Error deleting job',
       error: error instanceof Error ? error.message : 'Unknown error',
     });
+  }
+});
+// Apply for a job
+router.post('/:id/apply', protect, async (req: any, res: Response): Promise<void> => {
+  try {
+    const job = await Job.findById(req.params.id);
+    if (!job) {
+      res.status(404).json({ success: false, message: 'Job not found' });
+      return;
+    }
+    job.totalApplicants = (job.totalApplicants || 0) + 1;
+    await job.save();
+    res.status(200).json({ success: true, message: 'Applied successfully!' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to apply' });
   }
 });
 

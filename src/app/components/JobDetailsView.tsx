@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ArrowLeft, MapPin, Clock, DollarSign, Star, Briefcase, Calendar, Users, Award, CheckCircle, AlertCircle, Send, BookmarkPlus, Bookmark, Share2 } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
-
+import { Loader2 } from 'lucide-react';
+import { jobsAPI } from '../../services/api';
 interface JobDetailsViewProps {
+  
   job: {
     id: string;
     title: string;

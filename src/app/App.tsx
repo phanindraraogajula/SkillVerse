@@ -8,12 +8,14 @@ import { ChatScreen } from './components/ChatScreen';
 import { MessagesScreen } from './components/MessagesScreen';
 import { AIAssistant } from './components/AIAssistant';
 import { SettingsScreen } from './components/SettingsScreen';
+import { AdminDashboard } from './components/AdminDashboard';
 import { VideoFeed } from './components/VideoFeed';
 import { CreateVideoPost } from './components/CreateVideoPost';
 import { WorkerProfileView } from './components/WorkerProfileView';
 import { PWAInstallPrompt } from '../pwa-install';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Conversation } from './components/MessagesScreen';
-import { Sparkles, ArrowLeft } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 
 export type UserType = 'customer' | 'worker' | 'admin' | null;
 export type Screen = 'landing' | 'login' | 'register' | 'home' | 'jobDetails' | 'chat' | 'messages' | 'settings' | 'videoFeed' | 'createVideo' | 'workerProfile';
@@ -29,7 +31,7 @@ export interface Job {
   customerName: string;
   customerRating: number;
   customerPhoto: string;
-  requiredSkill: string; // The skill category needed for this job
+  requiredSkill: string;
 }
 
 export interface Worker {
@@ -64,99 +66,65 @@ export interface JobPosting {
   postedDate: string;
 }
 
-function App() {
+function AppContent() {
+  const { user, loading, logout } = useAuth();
   const [currentScreen, setCurrentScreen] = useState<Screen>('landing');
-  const [userType, setUserType] = useState<UserType>(null);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [jobPostings, setJobPostings] = useState<JobPosting[]>([]);
   const [workerProfile, setWorkerProfile] = useState<WorkerProfile>({
-    skills: [],
-    customSkills: [],
-    experience: '',
-    hourlyRate: '',
-    availability: '',
+    skills: [], customSkills: [], experience: '', hourlyRate: '', availability: '',
   });
   const [showAI, setShowAI] = useState(false);
 
-  // PWA Setup
   useEffect(() => {
-    // Set app as standalone mobile app
-    const meta = document.createElement('meta');
-    meta.name = 'mobile-web-app-capable';
-    meta.content = 'yes';
-    document.head.appendChild(meta);
-
-    const apple = document.createElement('meta');
-    apple.name = 'apple-mobile-web-app-capable';
-    apple.content = 'yes';
-    document.head.appendChild(apple);
-
-    const statusBar = document.createElement('meta');
-    statusBar.name = 'apple-mobile-web-app-status-bar-style';
-    statusBar.content = 'black-translucent';
-    document.head.appendChild(statusBar);
-
-    const title = document.createElement('meta');
-    title.name = 'apple-mobile-web-app-title';
-    title.content = 'Skillverse';
-    document.head.appendChild(title);
-
-    // Set theme color
-    const theme = document.createElement('meta');
-    theme.name = 'theme-color';
-    theme.content = '#2563eb';
-    document.head.appendChild(theme);
-
-    // Prevent zoom on mobile
-    const viewport = document.querySelector('meta[name="viewport"]');
-    if (viewport) {
-      viewport.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+    if (!loading) {
+      if (user && currentScreen === 'landing') {
+        setCurrentScreen('home');
+      }
     }
+  }, [user, loading]);
+
+  useEffect(() => {
+    const metas = [
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+      { name: 'apple-mobile-web-app-title', content: 'Skillverse' },
+      { name: 'theme-color', content: '#2563eb' },
+    ];
+    metas.forEach(({ name, content }) => {
+      const m = document.createElement('meta');
+      m.name = name; m.content = content;
+      document.head.appendChild(m);
+    });
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
   }, []);
 
-  const handleLogin = () => {
-    setUserType('customer'); // Default user type, not really used anymore
-    setCurrentScreen('home');
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 animate-spin text-blue-600 mx-auto mb-3" />
+          <p className="text-gray-500">Loading SkillVerse...</p>
+        </div>
+      </div>
+    );
+  }
 
-  const handleJobSelect = (job: Job) => {
-    setSelectedJob(job);
-    setCurrentScreen('jobDetails');
-  };
+  const handleLogin = () => setCurrentScreen('home');
+  const handleLogout = () => { logout(); setCurrentScreen('landing'); };
+  const handleJobSelect = (job: Job) => { setSelectedJob(job); setCurrentScreen('jobDetails'); };
+  const handleWorkerSelect = (worker: Worker) => { setSelectedWorker(worker); setCurrentScreen('workerProfile'); };
 
-  const handleWorkerSelect = (worker: Worker) => {
-    setSelectedWorker(worker);
-    setCurrentScreen('workerProfile');
-  };
-
-  const handleLogout = () => {
-    setUserType(null);
-    setWorkerProfile({
-      skills: [],
-      customSkills: [],
-      experience: '',
-      hourlyRate: '',
-      availability: '',
-    });
-    setCurrentScreen('landing');
-  };
-
-  const handleSaveProfile = (profile: WorkerProfile) => {
-    setWorkerProfile(profile);
-    setCurrentScreen('home');
-  };
-
-  const handlePostJob = (jobPosting: JobPosting) => {
-    setJobPostings([jobPosting, ...jobPostings]);
-    setCurrentScreen('home');
-  };
+  const userType: UserType = user?.userType || null;
 
   return (
     <div className="min-h-screen bg-gray-50 safe-area-inset">
-      {/* PWA Install Prompt */}
       <PWAInstallPrompt />
+
       {currentScreen === 'landing' && (
         <LandingScreen
           onCreateAccount={() => setCurrentScreen('register')}
@@ -174,7 +142,6 @@ function App() {
 
       {currentScreen === 'register' && (
         <RegistrationScreen
-          userType={userType}
           onRegister={handleLogin}
           onBackToLogin={() => setCurrentScreen('login')}
         />
@@ -187,7 +154,7 @@ function App() {
           onJobSelect={handleJobSelect}
           onWorkerSelect={handleWorkerSelect}
           onOpenVideoFeed={() => setCurrentScreen('videoFeed')}
-          onPostJob={handlePostJob}
+          onPostJob={(job) => { setJobPostings([job, ...jobPostings]); setCurrentScreen('home'); }}
           workerProfile={workerProfile}
           customerJobPostings={jobPostings}
         />
@@ -202,30 +169,20 @@ function App() {
       )}
 
       {currentScreen === 'videoFeed' && (
-        <VideoFeed
-          onCreatePost={() => setCurrentScreen('createVideo')}
-          onBack={() => setCurrentScreen('home')}
-        />
+        <VideoFeed onCreatePost={() => setCurrentScreen('createVideo')} onBack={() => setCurrentScreen('home')} />
       )}
 
       {currentScreen === 'createVideo' && (
         <CreateVideoPost
           onClose={() => setCurrentScreen('videoFeed')}
-          onSubmit={(post) => {
-            console.log('New video post:', post);
-            setCurrentScreen('videoFeed');
-          }}
+          onSubmit={() => setCurrentScreen('videoFeed')}
         />
       )}
 
       {currentScreen === 'jobDetails' && selectedJob && (
         <JobDetailsView
           job={selectedJob}
-          onApply={() => {
-            // Handle job application
-            alert('Application submitted successfully!');
-            setCurrentScreen('home');
-          }}
+          onApply={() => setCurrentScreen('home')}
           onMessage={() => setCurrentScreen('messages')}
           onBack={() => setCurrentScreen('home')}
         />
@@ -242,23 +199,15 @@ function App() {
       {currentScreen === 'messages' && userType && (
         <MessagesScreen
           onBack={() => setCurrentScreen('home')}
-          onOpenChat={(conversation) => {
-            setSelectedConversation(conversation);
-            setCurrentScreen('chat');
-          }}
+          onOpenChat={(conv) => { setSelectedConversation(conv); setCurrentScreen('chat'); }}
           userType={userType}
         />
       )}
-
+      {currentScreen === 'admin' && <AdminDashboard />}
       {currentScreen === 'settings' && (
-        <SettingsScreen
-          userType={userType}
-          onBack={() => setCurrentScreen('home')}
-          onLogout={handleLogout}
-        />
+        <SettingsScreen userType={userType} onBack={() => setCurrentScreen('home')} onLogout={handleLogout} />
       )}
 
-      {/* AI Assistant Button - Show on main screens */}
       {userType && ['home', 'videoFeed'].includes(currentScreen) && (
         <button
           onClick={() => setShowAI(true)}
@@ -268,14 +217,18 @@ function App() {
         </button>
       )}
 
-      {/* AI Assistant Modal */}
       {showAI && userType && (
-        <AIAssistant
-          onClose={() => setShowAI(false)}
-          userType={userType}
-        />
+        <AIAssistant onClose={() => setShowAI(false)} userType={userType} />
       )}
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }
 
